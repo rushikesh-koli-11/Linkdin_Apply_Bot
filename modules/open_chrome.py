@@ -27,6 +27,7 @@ from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.support.ui import WebDriverWait
 from modules.helpers import (
     find_default_profile_directory,
+    find_last_used_profile_directory,
     critical_error_log,
     print_lg,
     find_chrome_executable_path,
@@ -43,12 +44,16 @@ def createChromeSession(isRetry: bool = False):
 
     print_lg("IF YOU HAVE MORE THAN 10 TABS OPENED, PLEASE CLOSE OR BOOKMARK THEM! Or it's highly likely that application will just open browser and not do anything!")
     profile_dir = find_default_profile_directory()
+    existing_profile_name = find_last_used_profile_directory(profile_dir)
     guest_profile_dir = get_default_temp_profile()
     if isRetry:
         print_lg("Will login with a guest profile, browsing history will not be saved in the browser!")
         options.add_argument(f"--user-data-dir={guest_profile_dir}")
     elif profile_dir and not safe_mode:
         options.add_argument(f"--user-data-dir={profile_dir}")
+        if existing_profile_name:
+            print_lg(f"Using existing Chrome profile: {existing_profile_name}")
+            options.add_argument(f"--profile-directory={existing_profile_name}")
     else:
         print_lg("Logging in with a guest profile, Web history will not be saved!")
         options.add_argument(f"--user-data-dir={guest_profile_dir}")

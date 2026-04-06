@@ -84,23 +84,11 @@ then it will divide by 30 or 7 and answer respectively. Examples:
 '''
 
 # Your LinkedIn headline in quotes Eg: "Software Engineer @ Google, Masters in Computer Science", "Recent Grad Student @ MIT, Computer Science"
-linkedin_headline = "SDE@Fourise | Java Full Stack Developer | Java | Spring Boot | Spring Security | Microservices | React.js | MySQL | MongoDB | Hibernate | Kafka | JUnit | AWS | Docker | Kubernetes | CI/CD | MERN Stack | Jest" # "Headline" or "" to leave this question unanswered
+linkedin_headline = "" # "Headline" or "" to leave this question unanswered
 
 # Your summary in quotes, use \n to add line breaks if using single quotes "Summary".You can skip \n if using triple quotes """Summary"""
 linkedin_summary = """
 Java Full Stack Developer with 2+ years of hands-on experience building, deploying, and maintaining production-grade web applications with a strong emphasis on clean architecture, scalability, performance, and reliability.
-
-I specialize in Java and Spring Boot–based backend development, designing modular services, RESTful APIs, and secure authentication/authorization flows using Spring Security and Hibernate/JPA. I’ve contributed to multiple live systems where correctness, backward compatibility, and maintainability were critical.
-
-On the frontend, I’ve worked with React.js to build responsive, API-driven interfaces, collaborating closely with frontend teams to refine API contracts and improve end-to-end application performance.
-
-I have practical experience working with relational and NoSQL databases such as MySQL, MongoDB, and Redis, with a solid understanding of data modeling, query optimization, and performance trade-offs.
-
-My professional exposure includes Docker-based deployments, AWS (EC2/VPS) environments, and CI/CD automation using GitHub Actions, enabling reliable and repeatable releases. I’ve also worked with Microservices architecture, Apache Kafka, and have foundational knowledge of Kubernetes and event-driven systems.
-
-Notable contributions include integrating an AI-powered chatbot assistant via secure REST APIs to improve user self-service, investigating and resolving production issues through log analysis and root-cause debugging, and writing JUnit-based automated tests to reduce regressions in live environments.
-
-I value clean code, clear ownership, and collaborative engineering practices. Currently open to opportunities where I can continue building scalable backend systems, contribute to cloud-native architectures, and grow as a Java/Spring professional.
 """
 
 '''

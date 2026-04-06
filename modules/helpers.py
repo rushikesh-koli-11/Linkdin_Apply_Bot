@@ -202,6 +202,37 @@ def find_default_profile_directory() -> str | None:
             return path_str
             
     return None
+
+
+def find_last_used_profile_directory(user_data_dir: str | None = None) -> str | None:
+    '''
+    Returns Chrome's last used profile directory name (for example, "Default" or "Profile 1"),
+    or None if it cannot be detected.
+    '''
+    user_data_dir = user_data_dir or find_default_profile_directory()
+    if not user_data_dir:
+        return None
+
+    local_state_path = os.path.join(user_data_dir, "Local State")
+    if not os.path.exists(local_state_path):
+        return None
+
+    try:
+        with open(local_state_path, "r", encoding="utf-8") as local_state_file:
+            local_state = json.load(local_state_file)
+
+        profile_data = local_state.get("profile", {})
+        last_used_profile = profile_data.get("last_used")
+        if not last_used_profile:
+            return None
+
+        profile_path = os.path.join(user_data_dir, last_used_profile)
+        if os.path.exists(profile_path):
+            return last_used_profile
+    except Exception:
+        return None
+
+    return None
 #>
 
 

@@ -433,7 +433,76 @@ def upload_resume(modal: WebElement, resume: str) -> tuple[bool, str]:
 # Function to answer common questions for Easy Apply
 def answer_common_questions(label: str, answer: str) -> str:
     if 'sponsorship' in label or 'visa' in label: answer = require_visa
+    elif 'experience' in label or 'years' in label: answer = years_of_experience
     return answer
+
+
+def is_compensation_label(label: str) -> bool:
+    '''
+    Returns True when a question label is asking about salary/compensation/CTC/pay.
+    '''
+    return any(keyword in label for keyword in ['salary', 'compensation', 'ctc', 'pay']) or bool(re.search(r'\bcomp\b', label))
+
+
+def get_compensation_answer(label: str) -> str:
+    '''
+    Returns the configured compensation answer for the given question label.
+    '''
+    if 'current' in label or 'present' in label:
+        if 'month' in label:
+            return current_ctc_monthly
+        if 'lakh' in label:
+            return current_ctc_lakhs
+        return current_ctc
+
+    if 'month' in label:
+        return desired_salary_monthly
+    if 'lakh' in label:
+        return desired_salary_lakhs
+    return desired_salary
+
+
+def find_best_select_option(options: list[str], answer: str, label: str = "") -> str | None:
+    '''
+    Returns the best matching visible option text for a select question, or None if no match is found.
+    '''
+    answer = str(answer).strip()
+    label = label.lower().strip()
+    if not answer:
+        return None
+
+    # Prefer exact visible-text matches first.
+    for option in options:
+        if option.strip().lower() == answer.lower():
+            return option
+
+    answer_number = re.search(r"\d+", answer)
+    if answer_number and ('experience' in label or 'years' in label):
+        exact_number = answer_number.group(0)
+        for option in options:
+            if re.search(rf"(?<!\d){re.escape(exact_number)}(?!\d)", option):
+                return option
+
+    if answer.lower() == 'decline':
+        phrases = ["Decline", "not wish", "don't wish", "Prefer not", "not want"]
+    elif answer.lower() == 'yes':
+        phrases = ["Yes", "Agree", "I do", "I have"]
+    elif answer.lower() == 'no':
+        phrases = ["No", "Disagree", "I don't", "I do not"]
+    else:
+        phrases = [answer, answer.lower(), answer.upper(), ''.join(c for c in answer if c.isalnum())]
+
+    for phrase in phrases:
+        for option in options:
+            normalized_option = option.strip()
+            normalized_phrase = phrase.strip()
+            if normalized_phrase and (
+                normalized_phrase.lower() in normalized_option.lower()
+                or normalized_option.lower() in normalized_phrase.lower()
+            ):
+                return option
+
+    return None
 
 
 # Function to answer the questions for Easy Apply
@@ -465,10 +534,18 @@ def answer_questions(modal: WebElement, questions_list: set, work_location: str,
                 optionsText = [option.text for option in select.options]
                 options = "".join([f' "{option}",' for option in optionsText])
             prev_answer = selected_option
-            if overwrite_previous_answers or selected_option == "Select an option":
+            should_update_select = (
+                overwrite_previous_answers
+                or selected_option in ["", "Select an option", "Please select an option", "Choose an option"]
+                or 'experience' in label
+                or 'years' in label
+            )
+            if should_update_select:
                 ##> ------ WINDY_WINDWARD Email:karthik.sarode23@gmail.com - Added fuzzy logic to answer location based questions ------
                 if 'email' in label or 'phone' in label: 
                     answer = prev_answer
+                elif 'experience' in label or 'years' in label:
+                    answer = years_of_experience
                 elif 'gender' in label or 'sex' in label: 
                     answer = gender
                 elif 'disability' in label: 
@@ -490,32 +567,11 @@ def answer_questions(modal: WebElement, questions_list: set, work_location: str,
                 try: 
                     select.select_by_visible_text(answer)
                 except NoSuchElementException as e:
-                    # Define similar phrases for common answers
-                    possible_answer_phrases = []
-                    if answer == 'Decline':
-                        possible_answer_phrases = ["Decline", "not wish", "don't wish", "Prefer not", "not want"]
-                    elif 'yes' in answer.lower():
-                        possible_answer_phrases = ["Yes", "Agree", "I do", "I have"]
-                    elif 'no' in answer.lower():
-                        possible_answer_phrases = ["No", "Disagree", "I don't", "I do not"]
-                    else:
-                        # Try partial matching for any answer
-                        possible_answer_phrases = [answer]
-                        # Add lowercase and uppercase variants
-                        possible_answer_phrases.append(answer.lower())
-                        possible_answer_phrases.append(answer.upper())
-                        # Try without special characters
-                        possible_answer_phrases.append(''.join(c for c in answer if c.isalnum()))
+                    foundOption = find_best_select_option(optionsText, answer, label)
                     ##<
-                    foundOption = False
-                    for phrase in possible_answer_phrases:
-                        for option in optionsText:
-                            # Check if phrase is in option or option is in phrase (bidirectional matching)
-                            if phrase.lower() in option.lower() or option.lower() in phrase.lower():
-                                select.select_by_visible_text(option)
-                                answer = option
-                                foundOption = True
-                                break
+                    if foundOption:
+                        select.select_by_visible_text(foundOption)
+                        answer = foundOption
                     if not foundOption:
                         #TODO: Use AI to answer the question need to be implemented logic to extract the options for the question
                         print_lg(f'Failed to find an option with text "{answer}" for question labelled "{label_org}", answering randomly!')
@@ -615,21 +671,8 @@ def answer_questions(modal: WebElement, questions_list: set, work_location: str,
                     elif 'week' in label:
                         answer = notice_period_weeks
                     else: answer = notice_period
-                elif 'salary' in label or 'compensation' in label or 'ctc' in label or 'pay' in label: 
-                    if 'current' in label or 'present' in label:
-                        if 'month' in label:
-                            answer = current_ctc_monthly
-                        elif 'lakh' in label:
-                            answer = current_ctc_lakhs
-                        else:
-                            answer = current_ctc
-                    else:
-                        if 'month' in label:
-                            answer = desired_salary_monthly
-                        elif 'lakh' in label:
-                            answer = desired_salary_lakhs
-                        else:
-                            answer = desired_salary
+                elif is_compensation_label(label):
+                    answer = get_compensation_answer(label)
                 elif 'linkedin' in label: answer = linkedIn
                 elif 'website' in label or 'blog' in label or 'portfolio' in label or 'link' in label: answer = website
                 elif 'scale of 1-10' in label: answer = confidence_level
